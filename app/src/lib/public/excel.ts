@@ -7,7 +7,9 @@
 
 import { getVersionDef } from '@core/registry'
 import type { TemplateVersionDef } from '@core/registry/types'
-import { normalizeSmelterLookup, toDisplayDate } from '@core/transform'
+import { applicableBatteryData, BATTERY_LIMIT, STAGE_MATERIALS } from '@core/rules/battery'
+import { isSmelterNotIdentified, isSmelterNotListed, normalizeSmelterLookup, toDisplayDate } from '@core/transform'
+import { BATTERY_FIELDS, type BatteryRow } from '@core/types/battery'
 
 import {
   getSheetXml,
@@ -150,6 +152,51 @@ function writeCompanyInfo(declXml: string, versionDef: TemplateVersionDef, snaps
   return next
 }
 
+/** 按行处理，避免对每个单元格反复扫描数 MB 的工作表。 */
+function patchRows(xml: string, start: number, count: number, patch: (row: string, number: number) => string) {
+  let written = 0
+  const result = xml.replace(/<row\b[^>]*\br="(\d+)"[^>]*>[\s\S]*?<\/row>/g,
+    (row, number) => {
+      const r = Number(number)
+      if (r >= start && r < start + count) written++
+      return patch(row, r)
+    })
+  if (written !== count) throw new RangeError(`Missing template rows in range ${start}–${start + count - 1}`)
+  return result
+}
+
+function writeBatteryListSheet(xml: string, rows: BatteryRow[]) {
+  // 用户覆盖 B 列时，将该共享组展开为独立公式，避免删除组首后其余行失去公式。
+  const manual = rows.map(row => row.materials !== (STAGE_MATERIALS.get(row.stage) ?? ''))
+  const formulas = new Map<number, string>()
+  for (const match of xml.matchAll(/<f t="shared" ref="B(\d+):B(\d+)"[^>]*>([^<]+)<\/f>/g)) {
+    const first = Number(match[1])
+    const last = Number(match[2])
+    if (!manual.slice(first - 11, last - 10).some(Boolean)) continue
+    for (let r = first; r <= last; r++) {
+      formulas.set(r, match[3].replace(/\bA\d+\b/g, `A${r}`))
+    }
+  }
+
+  return patchRows(xml, 11, rows.length, (rowXml, r) => {
+    const formula = formulas.get(r)
+    let next = formula
+      ? rowXml.replace(/<f t="shared"[^>]*(?:\/>|>[^<]*<\/f>)/, () => `<f>${formula}</f>`)
+      : rowXml
+    const row = rows[r - 11]
+    if (!row) return next
+    BATTERY_FIELDS.forEach((key, index) => {
+      const ref = cell(String.fromCharCode(65 + index), r)
+      if (key === 'materials') {
+        if (manual[r - 11]) next = writeCellInlineStrOverwriteFormula(next, ref, row.materials)
+      } else if (row[key]) {
+        next = writeCellInlineStr(next, ref, row[key])
+      }
+    })
+    return next
+  })
+}
+
 function writeListSheetRows(
   sheetXml: string,
   startRow: number,
@@ -157,17 +204,17 @@ function writeListSheetRows(
   colByKey: Record<string, string>,
   valueTransform?: (key: string, value: string) => string
 ): string {
-  let next = sheetXml
-  rows.forEach((row, index) => {
-    const excelRow = startRow + index
+  return patchRows(sheetXml, startRow, rows.length, (next, excelRow) => {
+    const row = rows[excelRow - startRow]
+    if (!row) return next
     for (const [key, col] of Object.entries(colByKey)) {
       const raw = row[key]
       if (!raw) continue
       const v = valueTransform ? valueTransform(key, raw) : raw
       next = writeCellInlineStr(next, cell(col, excelRow), v)
     }
+    return next
   })
-  return next
 }
 
 function writeEmrtMineralSelection(
@@ -179,7 +226,7 @@ function writeEmrtMineralSelection(
   if (versionDef.templateType !== 'emrt') return declXml
   if (versionDef.mineralScope.mode !== 'dynamic-dropdown') return declXml
 
-  // EMRT v2 模板：通过选择 "(Delete X)" 来移除矿种
+  // EMRT 动态矿种模板：通过选择 "(Delete X)" 来移除矿种
   const slots = ['D12', 'E12', 'G12', 'D13', 'E13', 'G13']
   const selected = new Set(snapshot.data.selectedMinerals ?? [])
 
@@ -189,7 +236,7 @@ function writeEmrtMineralSelection(
     if (!slot) return
     const keep = readCellText(declXml, slot, sharedStrings) ?? humanizeMineralKey(mineral.key)
     const deleteLabel =
-      readCellText(declXml, cell('C', 175 + index), sharedStrings) ??
+      readCellText(declXml, cell('C', (versionDef.hasBatteryList ? 176 : 175) + index), sharedStrings) ??
       `(Delete ${keep})`
     next = writeCellInlineStr(next, slot, selected.has(mineral.key) ? keep : deleteLabel)
   })
@@ -291,6 +338,11 @@ function writeDeclarationQuestionsAndCompany(
 
   let next = declXml
 
+  // 3.0 删除矿种后，模板会把剩余矿种按字母顺序上移，问答和公司题 C 必须同步。
+  const minerals = versionDef.hasBatteryList
+    ? versionDef.mineralScope.minerals.filter(item => snapshot.data.selectedMinerals.includes(item.key))
+    : versionDef.mineralScope.minerals
+
   // Questions: by number -> versionDef.questions order
   for (let n = 1; n <= versionDef.questions.length; n += 1) {
     const def = versionDef.questions[n - 1]
@@ -298,7 +350,6 @@ function writeDeclarationQuestionsAndCompany(
     const row = (anchors.questionHeaderRowByNumber as Record<string, number | undefined>)[String(n)]
     if (!row) continue
     if (def.perMineral) {
-      const minerals = versionDef.mineralScope.minerals
       const span = (anchors.questionSpanByNumber as Record<string, number | undefined>)[String(n)] ?? 0
       const maxRows = Math.max(0, span)
       minerals.slice(0, maxRows).forEach((mineral, idx) => {
@@ -329,7 +380,6 @@ function writeDeclarationQuestionsAndCompany(
     if (!def) continue
 
     if (def.perMineral) {
-      const minerals = versionDef.mineralScope.minerals
       const span = (anchors.companySpanByKey as Record<string, number | undefined>)[key] ?? 0
       const maxRows = Math.max(0, span)
       const commentKey = `${key}_comment`
@@ -474,18 +524,21 @@ function writeSmelterListSheet(
   rows: Array<Record<string, string | undefined>>,
   toMineralLabel: (key: string) => string
 ): string {
-  let next = sheetXml
-  rows.forEach((row, index) => {
-    const r = 5 + index
+  return patchRows(sheetXml, 5, rows.length, (next, r) => {
+    const row = rows[r - 5]
+    if (!row) return next
     const rowId = (row.id ?? '').trim()
     const hasStableRowId = Boolean(rowId && !rowId.startsWith('smelter-new-'))
 
     const smelterNumber = (row.smelterNumber ?? '').trim()
 
-    const allowOverwriteFormula = !hasStableRowId
+    const lookup = row.smelterLookup?.trim() ?? ''
+    const manual = versionDef.hasBatteryList &&
+      (!smelterNumber || isSmelterNotListed(lookup) || isSmelterNotIdentified(lookup))
+    const allowOverwriteFormula = !hasStableRowId || !!manual
 
-    // 优先“主键行”：写入识别号展示列（A 列），让模板公式自动填充
-    if (versionDef.smelterList.hasIdColumn && hasStableRowId && smelterNumber) {
+    // 手填或未列出的厂即使有 GPM 主键，也不依赖 Excel 的 CID 查找公式。
+    if (versionDef.smelterList.hasIdColumn && !allowOverwriteFormula && smelterNumber) {
       next = writeCellInlineStr(next, cell('A', r), smelterNumber)
     }
 
@@ -493,7 +546,6 @@ function writeSmelterListSheet(
     const metal = row.metal?.trim()
     if (metal) next = writeSmart(next, cell('B', r), toMineralLabel(metal), allowOverwriteFormula)
 
-    const lookup = row.smelterLookup?.trim()
     if (versionDef.smelterList.hasLookup && lookup) {
       next = writeSmart(next, cell('C', r), normalizeSmelterLookup(lookup), allowOverwriteFormula)
     }
@@ -512,7 +564,8 @@ function writeSmelterListSheet(
     }
 
     // Combined 列（仅部分模板版本有）
-    if (versionDef.smelterList.hasCombinedColumn) {
+    // EMRT 3.0 的 AC、AD 列由模板从 B、C、D 计算，R、S 是辅助公式。
+    if (versionDef.smelterList.hasCombinedColumn && !versionDef.hasBatteryList) {
       const combinedMetal = row.combinedMetal?.trim()
       if (combinedMetal) {
         next = writeSmart(next, cell('R', r), toMineralLabel(combinedMetal), allowOverwriteFormula)
@@ -520,8 +573,8 @@ function writeSmelterListSheet(
       const combinedSmelter = row.combinedSmelter?.trim()
       if (combinedSmelter) next = writeSmart(next, cell('S', r), combinedSmelter, allowOverwriteFormula)
     }
+    return next
   })
-  return next
 }
 
 /** 写入 Mine List sheet。 */
@@ -576,8 +629,18 @@ function writeMineralsScopeSheet(
 // ---------------------------------------------------------------------------
 
 /** 将 snapshot 写入模板并导出 .xlsx（严格保留模板行为）。 */
-export async function exportToExcel({ templateXlsx, snapshot }: ExportExcelInput): Promise<Blob> {
-  const versionDef = getVersionDef(snapshot.templateType, snapshot.versionId)
+export async function exportToExcel({ templateXlsx, snapshot: source }: ExportExcelInput): Promise<Blob> {
+  const versionDef = getVersionDef(source.templateType, source.versionId)
+  const snapshot = versionDef.hasBatteryList ? { ...source, data: applicableBatteryData(source.data) } : source
+  if (versionDef.hasBatteryList) {
+    const { smelterList, mineList, productList, batteryList } = snapshot.data
+    for (const [sheet, rows, limit] of [
+      ['Smelter List', smelterList, 2500], ['Mine List', mineList, 2500],
+      ['Product List', productList, 995], ['Battery SC List', batteryList, BATTERY_LIMIT],
+    ] as const) {
+      if (rows && rows.length > limit) throw new RangeError(`${sheet}: ${rows.length} rows exceed limit ${limit}`)
+    }
+  }
   const anchors = getExcelDeclarationAnchors(snapshot.templateType, snapshot.versionId)
   const ctx = await loadXlsxContext(templateXlsx)
 
@@ -609,6 +672,12 @@ export async function exportToExcel({ templateXlsx, snapshot }: ExportExcelInput
     anchors
   )
   declXml = writeAmrtQuestions(declXml, versionDef, snapshot, ctx.sharedStrings, anchors)
+  if (versionDef.hasBatteryList) {
+    const { companyInfo, batteryList } = snapshot.data
+    declXml = writeCellInlineStr(declXml, 'J10', companyInfo.batteryAnswer)
+    const xml = writeCellInlineStr(getSheetXml(ctx, 'Battery SC List'), 'E4', companyInfo.batteryEB1)
+    setSheetXml(ctx, 'Battery SC List', batteryList?.length ? writeBatteryListSheet(xml, batteryList) : xml)
+  }
   setSheetXml(ctx, 'Declaration', declXml)
 
   const amrtOptionMap =

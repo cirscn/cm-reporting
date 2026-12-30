@@ -1,3 +1,6 @@
+import { normalizeMineCountry, normalizeSmelterCountry } from '@core/data/countries'
+import { createBatteryRow } from '@core/rules/battery'
+
 import { REPORT_SNAPSHOT_SCHEMA_VERSION, type ReportSnapshotV1 } from '../../snapshot'
 
 import { importCompanyInfo } from './importCompany'
@@ -23,6 +26,14 @@ export function cirsGpmLegacyToInternal(input: unknown): {
   importSmelters(context)
   importMines(context)
   importProducts(context)
+  if (context.plan.versionDef.hasBatteryList) {
+    const { data, legacy } = context
+    data.companyInfo.batteryAnswer = legacy.cmtCompany?.batteryAnswer ?? ''
+    data.companyInfo.batteryEB1 = legacy.cmtCompany?.batteryEB1 ?? ''
+    data.batteryList = (legacy.batteryList ?? []).map((row, index) => createBatteryRow(`battery-${index}`, row))
+    data.mineList = data.mineList.map(normalizeMineCountry)
+    data.smelterList = data.smelterList.map(normalizeSmelterCountry)
+  }
   importAmrtReasons(context)
   return {
     snapshot: {

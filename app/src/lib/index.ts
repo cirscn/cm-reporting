@@ -18,6 +18,7 @@ export type { CMReportingProviderProps } from './providers/CMReportingProvider'
 
 export type { Locale } from './core/i18n'
 export type { TemplateType } from './core/registry/types'
+export type { BatteryRow } from './core/types/battery'
 export type { SmelterRow, ProductRow, MineRow, MineralsScopeRow } from './core/types/tableRows'
 
 // 全量 JSON 快照契约

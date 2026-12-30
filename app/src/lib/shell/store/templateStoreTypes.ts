@@ -15,6 +15,7 @@ export interface TemplateStoreActions {
   setSmelterList: (rows: TemplateFormState['smelterList']) => void
   setMineList: (rows: TemplateFormState['mineList']) => void
   setProductList: (rows: TemplateFormState['productList']) => void
+  setBatteryList: (rows: NonNullable<TemplateFormState['batteryList']>) => void
   setFormData: (data: TemplateFormState) => void
   validateForm: () => Promise<boolean>
   resetForm: () => void

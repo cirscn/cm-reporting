@@ -47,8 +47,9 @@ describe('SmelterListTable header alignment', () => {
     })
   })
 
-  test('keeps EMRT 2.1 lookup and name columns separately', () => {
-    const profile = getColumns('emrt', '2.1')
+  test.each(['2.1', '2.11.2', '3.0'])('keeps EMRT %s lookup and name columns separately', version => {
+    const profile = getColumns('emrt', version)
+    expect(getZhColumns('emrt', version).labels.metal).toBe('金属')
 
     expectStartsWith(profile.columns, [
       'smelterNumberInput',

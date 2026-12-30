@@ -5,6 +5,7 @@ const UNBRANDED_TEMPLATE_VERSIONS = new Set([
   'CMRT@6.6.2',
   'EMRT@2.11.1',
   'EMRT@2.11.2',
+  'EMRT@3.0',
 ])
 
 /** 返回官方模板原始文件名；无 Logo 版本不带 RMI_ 前缀。 */

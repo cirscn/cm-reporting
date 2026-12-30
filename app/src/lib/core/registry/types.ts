@@ -138,6 +138,7 @@ export type PageKey =
   | 'checker'
   | 'mine-list'
   | 'product-list'
+  | 'battery-list'
   | 'smelter-lookup'
 
 /**
@@ -211,6 +212,7 @@ export type MetalDropdownSource =
  * 导出接口类型：SmelterListConfig。
  */
 export interface SmelterListConfig {
+  fixedCountries?: boolean
   metalDropdownSource: MetalDropdownSource
   hasIdColumn: boolean
   hasLookup: boolean
@@ -233,6 +235,7 @@ export interface SmelterListConfig {
  * 导出接口类型：MineListConfig。
  */
 export interface MineListConfig {
+  fixedCountries?: boolean
   available: boolean
   metalDropdownSource?: MetalDropdownSource
   smelterNameMode?: 'manual' | 'dropdown' // EMRT 2.0=manual, 2.1=dropdown
@@ -246,6 +249,7 @@ export interface MineListConfig {
  * 导出接口类型：ProductListConfig。
  */
 export interface ProductListConfig {
+  requirePartName?: boolean
   hasRequesterColumns: boolean
   partNumberLabelKey: I18nKey
   partNameLabelKey: I18nKey
@@ -276,6 +280,7 @@ export interface TemplateVersionDef {
   templateType: TemplateType
   version: TemplateVersion
   pages: PageDef[]
+  hasBatteryList?: boolean
   mineralScope: MineralScopeConfig
   companyInfoFields: FieldDef[]
   questions: QuestionDef[]

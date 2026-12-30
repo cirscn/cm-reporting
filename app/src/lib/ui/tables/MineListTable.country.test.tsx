@@ -36,8 +36,9 @@ vi.mock('antd', async (importOriginal) => {
         value: props.value ?? '',
         readOnly: true,
       }),
-    Select: (props: { placeholder?: string; value?: string; disabled?: boolean }) =>
+    Select: (props: { placeholder?: string; value?: string; disabled?: boolean; options?: unknown[] }) =>
       React.createElement('select', {
+        'data-option-count': props.options?.length,
         'data-select-placeholder': props.placeholder,
         'data-disabled': String(Boolean(props.disabled)),
         value: props.value ?? '',
@@ -100,6 +101,13 @@ function renderMineTable(
 }
 
 describe('MineListTable country input', () => {
+  test('EMRT 3.0 矿场国家仅使用固定下拉', () => {
+    const html = renderMineTable({ versionId: '3.0' })
+    expect(html).toContain('data-option-count="249"')
+    expect(html).toContain('data-field-path="mineList.0.mineCountry"')
+    expect(html).not.toContain('data-input-placeholder="国家/地区"')
+  })
+
   test('renders mine country as a text input instead of a dropdown', () => {
     const html = renderMineTable()
     const placeholder = resolveMessage('placeholders.mineCountry')

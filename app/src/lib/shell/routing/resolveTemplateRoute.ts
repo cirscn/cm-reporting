@@ -4,7 +4,7 @@
  */
 
 // 说明：路由解析工具
-import { getDefaultVersion, isValidTemplateType, isValidVersion } from '@core/registry'
+import { getDefaultVersion, getVersionDef, isValidTemplateType, isValidVersion } from '@core/registry'
 import type { PageKey, TemplateType } from '@core/registry/types'
 
 /**
@@ -49,6 +49,7 @@ const PAGE_KEYS: PageKey[] = [
   'checker',
   'mine-list',
   'product-list',
+  'battery-list',
   'smelter-lookup',
 ]
 
@@ -107,13 +108,14 @@ export function resolveTemplateRoute(
     }
   }
 
-  if (!params.page || !isPageKey(params.page)) {
+  const invalidBatteryPage = params.page === 'battery-list' && !getVersionDef(templateType, versionId).hasBatteryList
+  if (!params.page || !isPageKey(params.page) || invalidBatteryPage) {
     return {
       kind: 'redirect',
       to: buildTemplatePath({
         template: templateType,
         version: versionId,
-        page: defaultPage,
+        page: invalidBatteryPage ? 'declaration' : defaultPage,
         basePath: base || undefined,
       }),
     }

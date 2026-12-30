@@ -1,6 +1,7 @@
 import { DeleteOutlined } from '@ant-design/icons'
 import type { MineRow } from '@core/types/tableRows'
 import type { MineSmelterOption } from '@core/viewmodels/mineSmelterOptions'
+import { EmrtCountrySelect } from '@ui/fields/EmrtCountrySelect'
 import { renderRequiredHeaderLabel, wrapRequired } from '@ui/helpers/fieldRequired'
 import { getReadonlyTextControlProps } from '@ui/helpers/readonlyDisplay'
 import { useT } from '@ui/i18n/useT'
@@ -66,9 +67,15 @@ function buildInputColumn(options: {
   return {
     title: getTitle(context, field), dataIndex: field, key: field,
     width: MINE_COLUMN_WIDTH[field],
-    render: (value: string, row: MineRow) => wrapRequired(
+    render: (value: string, row: MineRow, index) => wrapRequired(
       Boolean(row.metal) && MINE_REQUIRED_AFTER_METAL.has(field),
-      <Input value={value || undefined} disabled={context.disabled}
+      field === 'mineCountry' && context.config.fixedCountries ? (
+        <div data-field-path={`mineList.${index}.mineCountry`}>
+          <EmrtCountrySelect value={value} disabled={context.disabled}
+            label={context.headerProfile.labels.mineCountry}
+            onChange={mineCountry => context.actions.onPatchRow(row.id, { mineCountry })} />
+        </div>
+      ) : <Input value={value || undefined} disabled={context.disabled}
         onChange={context.actions.getInputHandler(`${row.id}:${field}`)}
         {...getReadonlyTextControlProps({ value, disabled: context.disabled,
           placeholder: context.t(placeholder) })} />,
@@ -100,6 +107,6 @@ export function useMineTableColumns(options: ColumnOptions) {
     value: metal.key, label: metal.label ?? t(metal.labelKey),
   })), [availableMetals, t])
   return useCreation(() => buildColumns({ ...options, headerProfile, hasSelectedMetal, metalOptions, t }),
-    [disabled, config.smelterNameMode, getInputHandler, getMetalHandler, getRemoveHandler,
+    [disabled, config.fixedCountries, config.smelterNameMode, getInputHandler, getMetalHandler, getRemoveHandler,
       onPatchRow, headerProfile, hasSelectedMetal, metalOptions, smelterOptions, smelterOptionsByMetal, t])
 }

@@ -15,6 +15,7 @@ export function getFormData(state: TemplateStoreState): TemplateFormState {
     smelterList: state.smelterList,
     mineList: state.mineList,
     productList: state.productList,
+    batteryList: state.batteryList,
   }
 }
 

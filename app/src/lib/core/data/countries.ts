@@ -5,6 +5,28 @@
 
 // 说明：模块实现
 import type { TemplateType } from '@core/registry/types'
+import type { MineRow, SmelterRow } from '@core/types/tableRows'
+
+import emrtCountries from './emrtCountries.json'
+
+/** EMRT_3.0.xlsx 的 CL 命名区域，保持工作簿原顺序。 */
+export const EMRT_COUNTRY_OPTIONS = emrtCountries.map(value => ({ value, label: value }))
+const countrySet = new Set(emrtCountries)
+
+export function matchEmrtCountry(value?: string) {
+  const name = value?.trim().toUpperCase()
+  return name && countrySet.has(name) ? name : undefined
+}
+
+export function normalizeSmelterCountry(row: SmelterRow) {
+  const name = matchEmrtCountry(row.smelterCountry)
+  return name && name !== row.smelterCountry ? { ...row, smelterCountry: name } : row
+}
+
+export function normalizeMineCountry(row: MineRow) {
+  const name = matchEmrtCountry(row.mineCountry)
+  return name && name !== row.mineCountry ? { ...row, mineCountry: name } : row
+}
 
 const BASE_COUNTRIES = [
   'China',

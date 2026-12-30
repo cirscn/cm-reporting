@@ -39,6 +39,7 @@ const DATE_CONFIG_CASES: Array<{
   { type: 'emrt', versionId: '2.1', dateConfig: { minDate: '2006-12-31', maxDate: '2026-03-31' } },
   { type: 'emrt', versionId: '2.11', dateConfig: { minDate: '2006-12-31', minBoundary: 'exclusive' } },
   { type: 'emrt', versionId: '2.11.1', dateConfig: { minDate: '2006-12-31', minBoundary: 'exclusive' } },
+  { type: 'emrt', versionId: '3.0', dateConfig: { minDate: '2006-12-31', minBoundary: 'exclusive' } },
   { type: 'emrt', versionId: '2.11.2', dateConfig: { minDate: '2006-12-31', minBoundary: 'exclusive' } },
   { type: 'crt', versionId: '2.2', dateConfig: { minDate: '2006-12-31', maxDate: '2026-03-31' } },
   { type: 'crt', versionId: '2.21', dateConfig: { minDate: '2006-12-31', maxDate: '2026-03-31' } },
@@ -68,7 +69,7 @@ describe('registry versions', () => {
 
   it('uses the latest releases as traceable default versions', () => {
     expect(getTemplateDefinition('cmrt').defaultVersion).toBe('6.6.2')
-    expect(getTemplateDefinition('emrt').defaultVersion).toBe('2.11.2')
+    expect(getTemplateDefinition('emrt').defaultVersion).toBe('3.0')
     expect(getTemplateDefinition('amrt').defaultVersion).toBe('1.32.1')
 
     expect(getVersionDef('cmrt', '6.6.1').version.id).toBe('6.6.1')

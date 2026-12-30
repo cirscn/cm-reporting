@@ -5,6 +5,7 @@
 
 import type { PageKey, TemplateType } from '@core/registry/types'
 import { NavigationProvider } from '@shell/navigation/NavigationContext'
+import { BatteryListPage } from '@shell/pages/BatteryListPage'
 import { CheckerPage } from '@shell/pages/CheckerPage'
 import { DeclarationPage } from '@shell/pages/DeclarationPage'
 import { DocPage } from '@shell/pages/DocContent'
@@ -127,6 +128,8 @@ export function CMReportingApp({
           )
         case 'mine-list':
           return <MineListPage />
+        case 'battery-list':
+          return <BatteryListPage />
         case 'product-list':
           return <ProductListPage />
         case 'smelter-lookup':
