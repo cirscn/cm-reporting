@@ -32,6 +32,7 @@ export interface DataInput {
   smelterList: TemplateFormState['smelterList']
   mineList: TemplateFormState['mineList']
   productList: TemplateFormState['productList']
+  batteryList?: TemplateFormState['batteryList']
 }
 
 /**
@@ -68,6 +69,7 @@ export function buildDataInput(state: TemplateFormState): DataInput {
     smelterList: state.smelterList,
     mineList: state.mineList,
     productList: state.productList,
+    batteryList: state.batteryList,
   }
 }
 

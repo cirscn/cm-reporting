@@ -60,6 +60,7 @@ export function useTemplateDerived(): TemplateDerived {
       smelterList: lists.smelterList,
       mineList: lists.mineList,
       productList: lists.productList,
+      batteryList: lists.batteryList,
     }),
     [
       form.companyInfo,
@@ -72,6 +73,7 @@ export function useTemplateDerived(): TemplateDerived {
       lists.smelterList,
       lists.mineList,
       lists.productList,
+      lists.batteryList,
     ]
   )
 

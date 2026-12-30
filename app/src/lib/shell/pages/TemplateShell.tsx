@@ -117,9 +117,10 @@ function TemplateScaffold({
   }, [versionDef, readOnly])
 
   const fallbackPageKey = useCreation(() => {
+    if (pageKey === 'battery-list' && !versionDef.hasBatteryList) return 'declaration'
     if (!readOnly || pageKey !== 'checker') return undefined
     return workflowPages[0]?.key
-  }, [readOnly, pageKey, workflowPages])
+  }, [readOnly, pageKey, workflowPages, versionDef.hasBatteryList])
 
   const resolvedPageKey = fallbackPageKey ?? pageKey
 
@@ -150,6 +151,8 @@ function TemplateScaffold({
         return sections.mineList
       case 'product-list':
         return sections.productList
+      case 'battery-list':
+        return sections.batteryList
       default:
         return undefined
     }

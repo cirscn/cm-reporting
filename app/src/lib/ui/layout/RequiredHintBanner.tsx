@@ -29,7 +29,7 @@ export function RequiredHintBanner({ className, errorCount = 0, onGoToChecker }:
         type="success"
         showIcon
         className={className}
-        message={t('checker.globalSuccessBar')}
+        description={t('checker.globalSuccessBar')}
       />
     )
   }
@@ -39,7 +39,7 @@ export function RequiredHintBanner({ className, errorCount = 0, onGoToChecker }:
       type="warning"
       showIcon
       className={className}
-      message={t('checker.globalErrorBar', { count: errorCount })}
+      description={t('checker.globalErrorBar', { count: errorCount })}
       action={
         onGoToChecker ? (
           <Button type="link" size="small" onClick={onGoToChecker}>

@@ -1,3 +1,4 @@
+import { BATTERY_FIELDS } from '@core/types/battery'
 import { z } from 'zod/v4'
 
 export const templateTypeSchema = z.enum(['cmrt', 'emrt', 'crt', 'amrt'])
@@ -8,6 +9,8 @@ const cmtCompanySchema = z
   .object({
     companyName: nullableString.optional(),
     species: nullableString.optional(),
+    batteryAnswer: nullableString.optional(),
+    batteryEB1: nullableString.optional(),
     rangeDescription: nullableString.optional(),
     identify: nullableString.optional(),
     authorization: nullableString.optional(),
@@ -110,11 +113,16 @@ const amrtReasonSchema = z
   })
   .passthrough()
 
+const batteryItemSchema = z.object(
+  Object.fromEntries(BATTERY_FIELDS.map(key => [key, nullableString.optional()])) as
+    Record<typeof BATTERY_FIELDS[number], z.ZodOptional<typeof nullableString>>,
+).passthrough()
+
 export const cirsGpmLegacyReportSchema = z
   .object({
     name: z.string().optional(),
     questionnaireType: z.number().optional(),
-    type: z.string().optional(),
+    type: z.union([z.string(), z.literal(0), z.literal(1)]).optional(),
     version: z.string().optional(),
 
     cmtCompany: cmtCompanySchema.optional(),
@@ -122,6 +130,7 @@ export const cirsGpmLegacyReportSchema = z
     cmtCompanyQuestions: z.array(cmtCompanyQuestionSchema).optional(),
     cmtSmelters: z.array(cmtSmelterSchema).optional(),
     minList: z.array(mineFacilitySchema).optional(),
+    batteryList: z.array(batteryItemSchema).nullish(),
     cmtParts: z.array(cmtPartSchema).optional(),
     amrtReasonList: z.array(amrtReasonSchema).optional(),
   })

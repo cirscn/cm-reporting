@@ -101,7 +101,7 @@ function resolveVariant(
   if (templateType === 'cmrt') return 'cmrt'
   if (templateType === 'crt') return 'crt-emrt-v1'
   if (templateType === 'emrt') {
-    return versionId.startsWith('2.') ? 'emrt-v2' : 'crt-emrt-v1'
+    return versionId.startsWith('1.') ? 'crt-emrt-v1' : 'emrt-v2'
   }
   if (config?.hasLookup || config?.hasIdColumn) return 'amrt-v13'
   return versionId === '1.3' ? 'amrt-v13' : 'amrt-v11-v12'

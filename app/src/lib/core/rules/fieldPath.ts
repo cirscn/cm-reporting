@@ -14,6 +14,7 @@ const PREFIX_TO_PAGE: Array<{ prefix: string; page: PageKey }> = [
   { prefix: 'smelterList', page: 'smelter-list' },
   { prefix: 'mineList', page: 'mine-list' },
   { prefix: 'productList', page: 'product-list' },
+  { prefix: 'batteryList', page: 'battery-list' },
 ]
 
 /**

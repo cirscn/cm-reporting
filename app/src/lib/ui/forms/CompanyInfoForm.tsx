@@ -6,6 +6,7 @@
 import { CopyOutlined } from '@ant-design/icons'
 import type { I18nKey } from '@core/i18n'
 import type { FieldDef, TemplateVersionDef } from '@core/registry/types'
+import { BATTERY_ANSWERS, batteryRequirements } from '@core/rules/battery'
 import type { ErrorKey } from '@core/validation/errorKeys'
 import { useHandlerMap } from '@ui/hooks/useHandlerMap'
 import { useT } from '@ui/i18n'
@@ -202,6 +203,24 @@ export function CompanyInfoForm({
     return (
       <Col key={field.key} xs={24} md={span}>
         {content}
+        {field.key === 'declarationScope' && versionDef.hasBatteryList && (
+          <Flex vertical gap={8}>
+            <Typography.Text type="secondary">{t('battery.scopeNote')}</Typography.Text>
+            {batteryRequired && (
+              <SelectField
+                value={values.batteryAnswer}
+                onChange={value => onChange('batteryAnswer', value)}
+                label={t('battery.question')}
+                required
+                options={BATTERY_ANSWERS.map(answer => ({ value: answer, label: answer }))}
+                fieldPath="companyInfo.batteryAnswer"
+                hint={values.batteryAnswer
+                  ? t(batteryRequirements(values).needsEB1 ? 'battery.bothSteps' : 'battery.productOnly')
+                  : undefined}
+              />
+            )}
+          </Flex>
+        )}
       </Col>
     )
   }
@@ -229,19 +248,20 @@ export function CompanyInfoForm({
   const isRequired = (field: FieldDef) =>
     requiredFields ? requiredFields.get(field.key) === true : field.required === true
 
+  const batteryRequired = versionDef.hasBatteryList && scopeType === 'B'
   const requiredTotal = useCreation(
-    () => sumBy(versionDef.companyInfoFields, (field) => (isRequired(field) ? 1 : 0)),
-    [versionDef.companyInfoFields, requiredFields]
+    () => Number(!!batteryRequired) + sumBy(versionDef.companyInfoFields, (field) => (isRequired(field) ? 1 : 0)),
+    [versionDef.companyInfoFields, requiredFields, batteryRequired]
   )
 
   const requiredCompleted = useCreation(
     () =>
-      sumBy(versionDef.companyInfoFields, (field) => {
+      Number(!!batteryRequired && BATTERY_ANSWERS.includes(values.batteryAnswer)) + sumBy(versionDef.companyInfoFields, (field) => {
         if (!isRequired(field)) return 0
         const value = values[field.key]
         return typeof value === 'string' && value.trim().length > 0 ? 1 : 0
       }),
-    [versionDef.companyInfoFields, requiredFields, values]
+    [versionDef.companyInfoFields, requiredFields, values, batteryRequired]
   )
 
   const sectionHeaderStyle = { marginBottom: 0 }

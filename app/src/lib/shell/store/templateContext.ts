@@ -35,6 +35,7 @@ interface TemplateListsSlice {
   smelterList: TemplateFormState['smelterList']
   mineList: TemplateFormState['mineList']
   productList: TemplateFormState['productList']
+  batteryList?: TemplateFormState['batteryList']
 }
 
 /** 模板静态信息。 */
@@ -64,6 +65,7 @@ interface TemplateActionsValue {
   setSmelterList: (rows: TemplateFormState['smelterList']) => void
   setMineList: (rows: TemplateFormState['mineList']) => void
   setProductList: (rows: TemplateFormState['productList']) => void
+  setBatteryList: (rows: NonNullable<TemplateFormState['batteryList']>) => void
   setFormData: (data: TemplateFormState) => void
   validateForm: () => Promise<boolean>
   resetForm: () => void
@@ -99,6 +101,7 @@ const selectLists = (s: TemplateListsSlice): TemplateListsSlice => ({
   smelterList: s.smelterList,
   mineList: s.mineList,
   productList: s.productList,
+  batteryList: s.batteryList,
 })
 
 const selectErrors = (s: { errors: TemplateFormErrors }): TemplateFormErrors => s.errors
@@ -122,6 +125,7 @@ const selectActions = (s: TemplateActionsValue): TemplateActionsValue => ({
   setSmelterList: s.setSmelterList,
   setMineList: s.setMineList,
   setProductList: s.setProductList,
+  setBatteryList: s.setBatteryList,
   setFormData: s.setFormData,
   validateForm: s.validateForm,
   resetForm: s.resetForm,

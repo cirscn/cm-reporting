@@ -4,15 +4,18 @@
  */
 
 // 说明：模块实现
+import { matchEmrtCountry } from '@core/data/countries'
 import type { I18nKey } from '@core/i18n'
 import type { TemplateVersionDef } from '@core/registry/types'
 import { getCustomMineralLabels, getMetalsForSource } from '@core/template/minerals'
 import { isSmelterNotListed } from '@core/transform'
+import type { BatteryRow } from '@core/types/battery'
 import type { MineralsScopeRow } from '@core/types/tableRows'
 import { isValidEmail } from '@core/validation/email'
 import { ERROR_KEYS, type ErrorKey } from '@core/validation/errorKeys'
 import { some } from 'lodash-es'
 
+import { BATTERY_ANSWERS, BATTERY_LIMIT, batteryRequirements, batteryTextLimit, invalidBatteryFields } from './battery'
 import {
   getCompanyQuestionAnswerValue,
   isCompanyQuestionCommentRequired,
@@ -63,6 +66,7 @@ export interface FormDataForChecker {
   smelterList: Array<Record<string, string | undefined>>
   mineList?: Array<Record<string, string | undefined>>
   productList: Array<Record<string, string | undefined>>
+  batteryList?: BatteryRow[]
 }
 
 // ---------------------------------------------------------------------------
@@ -102,6 +106,10 @@ export function runChecker(
 
   // Check mine list
   checkMineList(versionDef, formData, errors)
+  if (versionDef.hasBatteryList) {
+    checkBattery(formData, errors)
+    checkEmrtCountries(formData, errors)
+  }
 
   // Check email format
   checkEmailFormat(formData, errors)
@@ -305,8 +313,43 @@ function checkSingleCompanyQuestion(
 }
 
 // ---------------------------------------------------------------------------
-// Check product list
+// EMRT 3.0 国家选项与电池供应链
 // ---------------------------------------------------------------------------
+
+function checkEmrtCountries(data: FormDataForChecker, errors: CheckerError[]) {
+  const check = (value: string | undefined, index: number, path: string) => {
+    if (value?.trim() && !matchEmrtCountry(value)) {
+      pushError(errors, 'R', ERROR_KEYS.checker.invalidCountry, path, undefined, { index: String(index + 1) })
+    }
+  }
+  data.smelterList.forEach((row, i) => {
+    check(row.smelterCountry, i, `smelterList.${i}.smelterCountry`)
+  })
+  data.mineList?.forEach((row, i) => check(row.mineCountry, i, `mineList.${i}.mineCountry`))
+}
+
+function checkBattery(data: FormDataForChecker, errors: CheckerError[]) {
+  const { product, needsEB1, eb1Answered, details } = batteryRequirements(data.companyInfo)
+  if (product && !BATTERY_ANSWERS.includes(data.companyInfo.batteryAnswer)) {
+    pushError(errors, 'R', ERROR_KEYS.checker.requiredField, 'companyInfo.batteryAnswer', 'battery.question')
+  }
+  if (needsEB1 && !eb1Answered) {
+    pushError(errors, 'R', ERROR_KEYS.checker.requiredField, 'batteryList.eb1', 'battery.eb1')
+  }
+  if (!details) return
+  const rows = data.batteryList ?? []
+  if (!rows.length) pushError(errors, 'R', ERROR_KEYS.checker.requiredBattery, 'batteryList')
+  if (rows.length > BATTERY_LIMIT) pushError(errors, 'R', ERROR_KEYS.checker.tooManyRows, 'batteryList')
+  rows.forEach((row, index) => {
+    for (const key of invalidBatteryFields(row)) {
+      const limit = batteryTextLimit(key)
+      const error = key === 'country' ? ERROR_KEYS.checker.invalidCountry
+        : row[key].length > limit ? ERROR_KEYS.checker.tooLong : ERROR_KEYS.checker.invalidRow
+      pushError(errors, 'R', error, `batteryList.${index}.${key}`, `battery.fields.${key}`,
+        { index: String(index + 1), limit: String(limit) })
+    }
+  })
+}
 
 function checkProductList(
   versionDef: TemplateVersionDef,
@@ -323,8 +366,15 @@ function checkProductList(
   }
 
   rows.forEach((row, index) => {
-    const partNumber = row.partNumber || ''
-    if (!partNumber.trim()) {
+    if (versionDef.productList.requirePartName) {
+      for (const key of ['partNumber', 'partName'] as const) {
+        if (!row[key]?.trim()) {
+          pushError(errors, 'R', ERROR_KEYS.checker.invalidRow, `productList.${index}.${key}`,
+            key === 'partNumber' ? versionDef.productList.partNumberLabelKey : versionDef.productList.partNameLabelKey,
+            { index: String(index + 1) })
+        }
+      }
+    } else if (!row.partNumber?.trim()) {
       pushError(
         errors,
         'R',

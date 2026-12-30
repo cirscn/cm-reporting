@@ -17,7 +17,7 @@ import type {
 
 import type { EmrtVersionId } from './manifest'
 
-const EMRT_OPEN_DATE_VERSION_IDS = new Set<EmrtVersionId>(['2.11', '2.11.1', '2.11.2'])
+const EMRT_OPEN_DATE_VERSION_IDS = new Set<EmrtVersionId>(['2.11', '2.11.1', '2.11.2', '3.0'])
 
 // ---------------------------------------------------------------------------
 // EMRT Minerals
@@ -298,7 +298,7 @@ function buildEmrtCompanyQuestions(override: EmrtVersionOverride): CompanyQuesti
   ]
 }
 
-function buildEmrtPages(pages: EmrtVersionOverride['pages']): PageDef[] {
+function buildEmrtPages(pages: EmrtVersionOverride['pages'], hasBatteryList: boolean): PageDef[] {
   const leadingPages: PageDef[] = pages.instructionsFirst
     ? [
         { key: 'instructions', labelKey: 'tabs.instructions', available: true },
@@ -315,6 +315,9 @@ function buildEmrtPages(pages: EmrtVersionOverride['pages']): PageDef[] {
     { key: 'smelter-list', labelKey: 'tabs.smelterList', available: true },
     { key: 'mine-list', labelKey: 'tabs.mineList', available: pages.hasMineList },
     { key: 'product-list', labelKey: 'tabs.productList', available: true },
+    ...(hasBatteryList ? [
+      { key: 'battery-list', labelKey: 'tabs.batteryList', available: true } satisfies PageDef,
+    ] : []),
     { key: 'smelter-lookup', labelKey: 'tabs.smelterLookup', available: true },
     { key: 'checker', labelKey: 'tabs.checker', available: true },
   ]
@@ -322,10 +325,13 @@ function buildEmrtPages(pages: EmrtVersionOverride['pages']): PageDef[] {
 
 export function buildEmrtVersionDef(override: EmrtVersionOverride): TemplateVersionDef {
   const q1Negatives = override.gating.q1Negatives
+  const emrt3 = override.id === '3.0'
+  const pages = buildEmrtPages(override.pages, emrt3)
   return {
     templateType: 'emrt',
     version: { id: override.id, label: override.id },
-    pages: buildEmrtPages(override.pages),
+    pages,
+    hasBatteryList: emrt3,
     mineralScope: {
       mode: override.mineralScopeMode,
       minerals: override.minerals,
@@ -354,6 +360,7 @@ export function buildEmrtVersionDef(override: EmrtVersionOverride): TemplateVers
     smelterList: {
       metalDropdownSource: override.smelterList.metalDropdownSource,
       hasIdColumn: true,
+      fixedCountries: emrt3,
       hasLookup: true,
       hasCombinedColumn: override.smelterList.hasCombinedColumn,
       notListedRequireNameCountry: true,
@@ -361,10 +368,12 @@ export function buildEmrtVersionDef(override: EmrtVersionOverride): TemplateVers
     },
     mineList: {
       available: override.mineList.available,
+      fixedCountries: emrt3,
       metalDropdownSource: override.mineList.metalDropdownSource,
       smelterNameMode: override.mineList.smelterNameMode,
     },
     productList: {
+      requirePartName: emrt3,
       hasRequesterColumns: override.productList.hasRequesterColumns,
       partNumberLabelKey: 'productList.emrt.respondentNumber',
       partNameLabelKey: 'productList.emrt.respondentName',

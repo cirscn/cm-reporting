@@ -11,6 +11,7 @@ import zhCN from './locales/zh-CN.json'
 const CASES = [
   { templateType: 'cmrt', versionId: '6.6.2', filename: 'CMRT_6.6.2.xlsx' },
   { templateType: 'emrt', versionId: '2.11.2', filename: 'EMRT_2.11.2.xlsx' },
+  { templateType: 'emrt', versionId: '3.0', filename: 'EMRT_3.0.xlsx' },
 ] as const
 
 const LANGUAGES = [
@@ -59,7 +60,7 @@ describe('新版模板说明资源', () => {
       for (const { resource, sourceColumn } of LANGUAGES) {
         const docs = templateType === 'cmrt'
           ? resource.docs.cmrt['6.6.2']
-          : resource.docs.emrt['2.11.2']
+          : resource.docs.emrt[template.versionId]
         expect(docs).toBeDefined()
         const sourceText = (sheetName: string, cellRef: string) => readSource(sourceColumn, sheetName, cellRef)
 
@@ -74,9 +75,15 @@ describe('新版模板说明资源', () => {
         expect(docs.smelterList).toEqual([
           sourceText('Smelter List', 'B2'), sourceText('Smelter List', 'B3'),
         ])
-        expect(docs.productList).toEqual([sourceText('Product List', 'A1')])
+        expect(docs.productList[0]).toBe(sourceText('Product List', 'A1'))
+        if (template.versionId === '3.0') {
+          expect(docs.productList).toHaveLength(2)
+          expect(docs.instructions).toContain(sourceText('Instructions', 'A80'))
+        } else {
+          expect(docs.productList).toHaveLength(1)
+        }
         if (templateType === 'emrt') {
-          expect(resource.docs.emrt['2.11.2'].mineList).toEqual([
+          expect(resource.docs.emrt[template.versionId].mineList).toEqual([
             sourceText('Mine List', 'B2'), sourceText('Mine List', 'B3'),
           ])
         }

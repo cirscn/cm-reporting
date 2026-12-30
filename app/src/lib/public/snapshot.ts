@@ -7,6 +7,7 @@ import type { Locale } from '@core/i18n'
 import type { TemplateType } from '@core/registry/types'
 import type { FormData } from '@core/schema'
 import { normalizeAuthorizationDateInput } from '@core/transform'
+import { batteryRowSchema } from '@core/types/battery'
 import { z } from 'zod/v4'
 
 export const REPORT_SNAPSHOT_SCHEMA_VERSION = 1 as const
@@ -108,6 +109,7 @@ const snapshotV1Schema = z.object({
     smelterList: z.array(smelterRowSchema),
     mineList: z.array(mineRowSchema),
     productList: z.array(productRowSchema),
+    batteryList: z.array(batteryRowSchema).optional(),
   }),
 })
 

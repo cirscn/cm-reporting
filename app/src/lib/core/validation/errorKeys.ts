@@ -17,6 +17,11 @@ export const ERROR_KEYS = {
   checker: {
     requiredField: 'checker.requiredField',
     requiredCompanyQuestionComment: 'checker.requiredCompanyQuestionComment',
+    invalidRow: 'checker.invalidRow',
+    invalidCountry: 'checker.invalidCountry',
+    tooLong: 'checker.tooLong',
+    tooManyRows: 'checker.tooManyRows',
+    requiredBattery: 'checker.requiredBattery',
     requiredProductList: 'checker.requiredProductList',
     requiredSmelterList: 'checker.requiredSmelterList',
     outOfScopeSmelterMetal: 'checker.outOfScopeSmelterMetal',

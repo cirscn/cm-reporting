@@ -778,6 +778,47 @@ export const EXCEL_TEMPLATE_ANCHORS = {
       "amrtQ1Row": 29,
       "amrtQ2Row": 41,
       "amrtQ3Row": 53
+    },
+    "3.0": {
+      "questionHeaderRowByNumber": {
+        "1": 29,
+        "2": 41,
+        "3": 53,
+        "4": 65,
+        "5": 77,
+        "6": 89,
+        "7": 101
+      },
+      "questionSpanByNumber": {
+        "1": 11,
+        "2": 11,
+        "3": 11,
+        "4": 11,
+        "5": 11,
+        "6": 11,
+        "7": 13
+      },
+      "companyHeaderRowByKey": {
+        "A": 115,
+        "B": 117,
+        "C": 119,
+        "D": 131,
+        "E": 133,
+        "F": 135,
+        "G": 137
+      },
+      "companySpanByKey": {
+        "A": 1,
+        "B": 1,
+        "C": 11,
+        "D": 1,
+        "E": 1,
+        "F": 1,
+        "G": 51
+      },
+      "amrtQ1Row": 29,
+      "amrtQ2Row": 41,
+      "amrtQ3Row": 53
     }
   },
   "crt": {

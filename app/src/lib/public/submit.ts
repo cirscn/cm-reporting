@@ -1,9 +1,10 @@
-﻿/**
+/**
  * @file public/submit.ts
  * @description 对外保存/提交能力的公共实现。
  */
 
 import type { TemplateType } from '@core/registry/types'
+import { applicableBatteryData } from '@core/rules/battery'
 
 import type { NavigationContextValue } from '../shell/navigation/types'
 import { buildTemplatePath } from '../shell/routing/resolveTemplateRoute'
@@ -42,5 +43,8 @@ export async function submitReport({
     return null
   }
 
-  return getSnapshot()
+  const snapshot = getSnapshot()
+  return templateType === 'emrt' && versionId === '3.0'
+    ? { ...snapshot, data: applicableBatteryData(snapshot.data) }
+    : snapshot
 }

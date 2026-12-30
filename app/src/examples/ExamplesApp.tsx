@@ -170,7 +170,9 @@ export function ExamplesApp({ locale, onLocaleChange }: ExamplesAppProps) {
       ? cirsGpmLegacyAdapter.toExternal(snapshot, legacyCtx)
       : cirsGpmLegacyAdapter.toExternalLoose(snapshot)
     const jsonText = JSON.stringify(legacy)
-    const filename = `RMI_${upperTemplate}_${snapshot.versionId}.json`
+    const filename = snapshot.templateType === 'emrt' && snapshot.versionId === '3.0'
+      ? 'EMRT_3.0.json'
+      : `RMI_${upperTemplate}_${snapshot.versionId}.json`
 
     downloadJson(filename, jsonText)
     message.success(`已导出：${filename}`)

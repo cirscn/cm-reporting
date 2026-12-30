@@ -8,7 +8,7 @@
 |-----|------|
 | [00-overview.md](./00-overview.md) | 项目背景、术语定义、通用规则 |
 | [01-cmrt-prd.md](./01-cmrt-prd.md) | CMRT 完整 PRD（6.01-6.5） |
-| [02-emrt-prd.md](./02-emrt-prd.md) | EMRT 完整 PRD（1.1-2.1） |
+| [02-emrt-prd.md](./02-emrt-prd.md) | EMRT 完整 PRD（1.1-3.0） |
 | [03-crt-prd.md](./03-crt-prd.md) | CRT 完整 PRD（2.2-2.21） |
 | [04-amrt-prd.md](./04-amrt-prd.md) | AMRT 完整 PRD（1.1-1.3） |
 | [05-cross-template.md](./05-cross-template.md) | 跨模板对比与通用组件 |
@@ -36,7 +36,7 @@ graph TB
 | 模板 | 版本范围 | 最新版本 |
 |-----|---------|---------|
 | CMRT | 6.01 - 6.5 | 6.5 (2025-04-25) |
-| EMRT | 1.1 - 2.1 | 2.1 (2025-10-17) |
+| EMRT | 1.1 - 3.0 | 3.0（工作簿修订号 3.0.1） |
 | CRT | 2.2 - 2.21 | 2.21 |
 | AMRT | 1.1 - 1.3 | 1.3 (2025-10-17) |
 

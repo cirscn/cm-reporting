@@ -83,6 +83,7 @@ export function GlobalErrorBar({ onNavigateChecker }: GlobalErrorBarProps) {
     { key: 'smelterList', label: t('tabs.smelterList'), ...sections.smelterList },
     { key: 'mineList', label: t('tabs.mineList'), ...sections.mineList },
     { key: 'productList', label: t('tabs.productList'), ...sections.productList },
+    ...(sections.batteryList ? [{ key: 'batteryList', label: t('tabs.batteryList'), ...sections.batteryList }] : []),
   ].filter((s) => s.total > 0)
 
   return (

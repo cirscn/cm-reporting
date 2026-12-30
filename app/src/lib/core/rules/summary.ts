@@ -4,6 +4,7 @@
  */
 
 // 说明：模块实现
+import { matchEmrtCountry } from '@core/data/countries'
 import type { I18nKey } from '@core/i18n'
 import type { TemplateVersionDef } from '@core/registry/types'
 import { getCustomMineralLabels } from '@core/template/minerals'
@@ -11,6 +12,7 @@ import { isSmelterNotListed } from '@core/transform'
 import { isValidEmail } from '@core/validation/email'
 import { some } from 'lodash-es'
 
+import { BATTERY_ANSWERS, batteryRequirements, invalidBatteryFields } from './battery'
 import type { FormDataForChecker } from './checker'
 import { calculateAllGating } from './gating'
 import {
@@ -55,6 +57,7 @@ export interface CheckerSummary {
     smelterList: SectionProgress
     mineList: SectionProgress
     productList: SectionProgress
+    batteryList?: SectionProgress
   }
 }
 
@@ -112,6 +115,16 @@ export function buildCheckerSummary(
       completedRequired += 1
       companyCompleted += 1
       addPassed(`companyInfo.${field.key}`, t(field.labelKey), declarationLabel)
+    }
+  }
+  const battery = batteryRequirements(companyInfo)
+  if (versionDef.hasBatteryList && battery.product) {
+    totalRequired++
+    companyRequired++
+    if (BATTERY_ANSWERS.includes(companyInfo.batteryAnswer)) {
+      completedRequired++
+      companyCompleted++
+      addPassed('companyInfo.batteryAnswer', t('battery.question'), declarationLabel)
     }
   }
   if (companyRequired > 0 && companyCompleted === companyRequired) {
@@ -337,7 +350,7 @@ export function buildCheckerSummary(
       totalRequired += 1
       smelterRequired += 1
       const country = row.smelterCountry || ''
-      if (country.trim()) {
+      if (country.trim() && (!versionDef.smelterList.fixedCountries || matchEmrtCountry(country))) {
         completedRequired += 1
         smelterCompleted += 1
         addPassed(
@@ -370,6 +383,7 @@ export function buildCheckerSummary(
         mineRequired += 1
         const value = row[field.key] || ''
         if (!value.trim()) return
+        if (field.key === 'mineCountry' && versionDef.mineList.fixedCountries && !matchEmrtCountry(value)) return
 
         completedRequired += 1
         mineCompleted += 1
@@ -393,9 +407,12 @@ export function buildCheckerSummary(
   let productRequired = 0
   let productCompleted = 0
   if (formState.scopeType === 'B') {
-    totalRequired += 1
-    productRequired += 1
-    if (productList.length > 0) {
+    const countPresence = !versionDef.productList.requirePartName || productList.length === 0
+    if (countPresence) {
+      totalRequired += 1
+      productRequired += 1
+    }
+    if (countPresence && productList.length > 0) {
       completedRequired += 1
       productCompleted += 1
       addPassed('productList', t('checker.passedProductList'), productLabel)
@@ -404,10 +421,10 @@ export function buildCheckerSummary(
       totalRequired += 1
       productRequired += 1
       const value = row.partNumber || ''
-      if (value.trim()) {
+      if (value.trim() && (!versionDef.productList.requirePartName || row.partName?.trim())) {
         completedRequired += 1
         productCompleted += 1
-        addPassed(`productList.${row.id}.partNumber`, t('checker.passedProductRow', { index: index + 1 }), productLabel)
+        addPassed(`productList.${row.id}.partNumber`, t(versionDef.productList.requirePartName ? 'battery.productPassed' : 'checker.passedProductRow', { index: index + 1 }), productLabel)
       }
     })
     if (productRequired > 0 && productCompleted === productRequired) {
@@ -417,6 +434,27 @@ export function buildCheckerSummary(
         productLabel
       )
     }
+  }
+
+  const batteryList = { total: 0, completed: 0 }
+  if (versionDef.hasBatteryList && battery.needsEB1) {
+    const rows = formData.batteryList ?? []
+    const label = t('tabs.batteryList')
+    batteryList.total = 1 + (battery.details ? Math.max(rows.length, 1) : 0)
+    if (battery.eb1Answered) {
+      batteryList.completed++
+      addPassed('batteryList.eb1', t('battery.eb1'), label)
+    }
+    if (battery.details) {
+      rows.forEach((row, index) => {
+        if (!invalidBatteryFields(row).length) {
+          batteryList.completed++
+          addPassed(`batteryList.${row.id}`, t('battery.rowPassed', { index: index + 1 }), label)
+        }
+      })
+    }
+    totalRequired += batteryList.total
+    completedRequired += batteryList.completed
   }
 
   // Valid email checks (only if provided)
@@ -447,6 +485,7 @@ export function buildCheckerSummary(
         smelterList: { total: smelterRequired, completed: smelterCompleted },
         mineList: { total: mineRequired, completed: mineCompleted },
         productList: { total: productRequired, completed: productCompleted },
+        ...(versionDef.hasBatteryList ? { batteryList } : {}),
       },
     },
     passedItems,

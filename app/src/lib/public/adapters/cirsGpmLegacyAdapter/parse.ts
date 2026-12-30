@@ -30,7 +30,7 @@ function parseFromNameOrVersion(value: string): { templateType: TemplateType; ve
 export function parseCirsGpmLegacyReport(input: unknown): ParsedCirsGpmLegacyReport {
   const legacy = cirsGpmLegacyReportSchema.parse(input)
 
-  const fromType = legacy.type ? normalizeTemplateType(legacy.type) : null
+  const fromType = typeof legacy.type === 'string' ? normalizeTemplateType(legacy.type) : null
   const fromName = legacy.name ? parseFromNameOrVersion(legacy.name) : null
   const fromVersion = legacy.version ? parseFromNameOrVersion(legacy.version) : null
 

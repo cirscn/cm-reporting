@@ -48,7 +48,7 @@ function formatDetected(info: DetectedInfo): string {
   const template = info.templateType.toUpperCase()
   const version = info.versionId
   if (info.source === 'legacy') {
-    return `RMI_${template}_${version}`
+    return template === 'EMRT' && version === '3.0' ? 'EMRT_3.0' : `RMI_${template}_${version}`
   }
   return `Snapshot ${template} v${version}`
 }
@@ -110,7 +110,7 @@ export function ImportJsonModal({ open, onClose, onImported }: ImportJsonModalPr
           })()
       onImported(result)
       msgApi.success(
-        `导入成功: RMI_${result.snapshot.templateType.toUpperCase()}_${result.snapshot.versionId}`
+        `已导入 ${formatDetected({ source: result.source, ...result.snapshot })}`
       )
       onClose()
     } catch (err) {
@@ -279,7 +279,7 @@ export function ImportJsonModal({ open, onClose, onImported }: ImportJsonModalPr
                   >
                     {status === 'success' &&
                       (detection.info?.source === 'legacy'
-                        ? '来源：RMI legacy JSON（从 RMI_* 标识推断类型与版本）'
+                        ? '来源为 GPM 问卷 JSON，按模板标识识别类型与版本'
                         : '来源：ReportSnapshotV1')}
                     {status === 'error' && detection.error}
                     {status === 'waiting' && '上传或粘贴 JSON 后自动识别'}

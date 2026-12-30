@@ -19,6 +19,7 @@ type ErrorGroupKey =
   | 'smelter'
   | 'mine'
   | 'product'
+  | 'battery'
   | 'other'
 
 /**
@@ -38,6 +39,7 @@ const CHECKER_GROUP_ORDER: Array<{ key: ErrorGroupKey; labelKey: I18nKey }> = [
   { key: 'companyQuestions', labelKey: 'checker.groups.companyQuestions' },
   { key: 'mine', labelKey: 'checker.groups.mine' },
   { key: 'product', labelKey: 'checker.groups.product' },
+  { key: 'battery', labelKey: 'tabs.batteryList' },
   { key: 'other', labelKey: 'checker.groups.other' },
 ] as const
 
@@ -56,6 +58,8 @@ const getGroupKey = (fieldPath: string): ErrorGroupKey => {
       return 'smelter'
     case 'mineList':
       return 'mine'
+    case 'batteryList':
+      return 'battery'
     case 'productList':
       return 'product'
     default:
@@ -137,6 +141,10 @@ const buildSortKeyFactory = (versionDef: TemplateVersionDef | undefined) => {
       case 'mine': {
         const index = parseIndex(parts[1] ?? '')
         return `${index ?? -1}-mine-${error.fieldPath}`
+      }
+      case 'battery': {
+        const index = parseIndex(parts[1] ?? '')
+        return `${String(index ?? -1).padStart(5, '0')}-${error.fieldPath}`
       }
       case 'product': {
         const index = parseIndex(parts[1] ?? '')
