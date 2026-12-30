@@ -97,6 +97,7 @@ vi.mock('@shell/store', () => ({
     setCompanyQuestionValue: vi.fn(),
   }),
   useTemplateDerived: () => ({
+    checkerSummary: { sections: { companyInfo: { total: 2, completed: 1 } } },
     gatingByMineral: new Map(),
     requiredFields: {
       companyInfo: new Map([

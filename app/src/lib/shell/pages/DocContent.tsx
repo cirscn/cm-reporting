@@ -34,7 +34,9 @@ function resolveDocKey(
 ) {
   const directKey = `docs.${templateType}.${versionId}.${section}`
   if (exists(directKey)) return directKey
-  const fallbackKey = `docs.${templateType}.${getDefaultVersion(templateType)}.${section}`
+  // 旧版 EMRT 未单列的章节仍引用原说明，避免出现 3.0 专属电池要求。
+  const fallback = templateType === 'emrt' && versionId !== '3.0' ? '2.11.2' : getDefaultVersion(templateType)
+  const fallbackKey = `docs.${templateType}.${fallback}.${section}`
   return fallbackKey
 }
 
@@ -52,7 +54,7 @@ function useDocKey(section: DocSectionKey): I18nKey {
 
 /** 获取文档段落：从 i18n 数组读取并过滤空值。 */
 function useDocParagraphs(section: DocSectionKey): string[] {
-  const { t } = useT()
+  const { t, locale } = useT()
   const key = useDocKey(section)
   return useCreation(() => {
     const value = t(key, { returnObjects: true, defaultValue: [] })
@@ -62,12 +64,12 @@ function useDocParagraphs(section: DocSectionKey): string[] {
         typeof item === 'string' && item.trim().length > 0 ? item : null
       )
     )
-  }, [key, t])
+  }, [key, t, locale])
 }
 
 /** 获取定义列表：仅保留 term/definition 均为字符串的条目。 */
 function useDocDefinitions(): DefinitionEntry[] {
-  const { t } = useT()
+  const { t, locale } = useT()
   const key = useDocKey('definitions')
   return useCreation(() => {
     const value = t(key, { returnObjects: true, defaultValue: [] })
@@ -81,7 +83,7 @@ function useDocDefinitions(): DefinitionEntry[] {
         return entry
       })
     )
-  }, [key, t])
+  }, [key, t, locale])
 }
 
 /** DocNote Props。 */
@@ -100,7 +102,7 @@ function renderStatus(status: DocStatus) {
   return (
     <Alert
       type={alertType}
-      message={status.text}
+      description={status.text}
       showIcon
       style={{ marginBottom: SPACING.sm }}
     />

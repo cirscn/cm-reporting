@@ -31,6 +31,10 @@ import { humanizeKey } from './strings'
 export function createEmptyFormData(versionDef: TemplateVersionDef): FormData {
   // ── 公司信息：每个字段初始为空字符串 ──
   const companyInfo: Record<string, string> = {}
+  if (versionDef.hasBatteryList) {
+    companyInfo.batteryAnswer = ''
+    companyInfo.batteryEB1 = ''
+  }
   for (const field of versionDef.companyInfoFields) {
     companyInfo[field.key] = ''
   }
@@ -106,5 +110,6 @@ export function createEmptyFormData(versionDef: TemplateVersionDef): FormData {
     smelterList: [],
     mineList: [],
     productList: [],
+    ...(versionDef.hasBatteryList ? { batteryList: [] } : {}),
   }
 }

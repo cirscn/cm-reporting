@@ -51,13 +51,6 @@ function buildPanelLabel(title: string, extra?: ReactNode, required?: boolean) {
   )
 }
 
-function isCompanyInfoFieldRequired(
-  field: { key: string; required?: boolean | 'conditional' },
-  requiredFields: Map<string, boolean>
-) {
-  const requiredState = requiredFields.get(field.key)
-  return requiredState === undefined ? field.required === true : requiredState === true
-}
 
 export function DeclarationPage() {
   const { meta, form } = useTemplateState()
@@ -81,7 +74,7 @@ export function DeclarationPage() {
     setCompanyQuestionValue,
   } = useTemplateActions()
   const { t } = useT()
-  const { gatingByMineral, requiredFields, viewModels } = useTemplateDerived()
+  const { gatingByMineral, requiredFields, viewModels, checkerSummary } = useTemplateDerived()
   const { displayMinerals } = viewModels.declaration
   const focusFieldPath =
     navigation?.state.searchParams.get('focus') ??
@@ -101,19 +94,13 @@ export function DeclarationPage() {
 
   useFieldFocus()
 
-  const requiredCompanyFields = versionDef.companyInfoFields.filter(
-    (field) => isCompanyInfoFieldRequired(field, requiredFields.companyInfo)
-  )
-  const completedCompanyFields = requiredCompanyFields.filter((field) => {
-    const value = companyInfo[field.key]
-    return typeof value === 'string' && value.trim().length > 0
-  })
+  const companyProgress = checkerSummary.sections.companyInfo
   const companyInfoExtra =
-    requiredCompanyFields.length > 0 ? (
+    companyProgress.total > 0 ? (
       <Tag color="orange">
         {t('badges.requiredCompleted', {
-          done: completedCompanyFields.length,
-          total: requiredCompanyFields.length,
+          done: companyProgress.completed,
+          total: companyProgress.total,
         })}
       </Tag>
     ) : undefined
@@ -144,7 +131,7 @@ export function DeclarationPage() {
   const declarationPanels: Array<{ key: string; label: ReactNode; children: ReactNode }> = [
     {
       key: DECLARATION_PANEL_KEYS.companyInfo,
-      label: buildPanelLabel(t('sections.companyInfo'), companyInfoExtra, requiredCompanyFields.length > 0),
+      label: buildPanelLabel(t('sections.companyInfo'), companyInfoExtra, companyProgress.total > 0),
       children: (
         <CompanyInfoForm
           versionDef={versionDef}

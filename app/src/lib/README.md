@@ -101,7 +101,7 @@ import type { CMReportingRef, CMReportingProps } from '@lib/index'
 | Prop | 类型 | 必须 | 说明 |
 |------|------|:----:|------|
 | `templateType` | `TemplateType` | ✅ | 模板类型：`'cmrt' \| 'emrt' \| 'crt' \| 'amrt'` |
-| `versionId` | `string` | ✅ | 模板版本号，如 `'6.6.2'`、`'2.11.2'` |
+| `versionId` | `string` | ✅ | 模板版本号，如 `'6.6.2'`、`'3.0'` |
 | `locale` | `Locale` | - | 语言：`'en-US' \| 'zh-CN'`，默认 `'en-US'` |
 | `onLocaleChange` | `(locale: Locale) => void` | - | 语言变化回调 |
 | `theme` | `object` | - | Ant Design 主题 token 覆盖；不传时继承宿主 `ConfigProvider` |
@@ -116,7 +116,7 @@ import type { CMReportingRef, CMReportingProps } from '@lib/index'
 
 **工作流布局说明：**
 
-- 顶部步骤条（如“申报 / 冶炼厂 / 矿场列表 / 产品列表 / 校验”）默认使用吸顶布局，长内容滚动时会固定在组件顶部。
+- 顶部步骤条（如“申报 / 冶炼厂 / 矿场列表 / 产品列表 / 电池供应商信息（仅 EMRT 3.0） / 校验”）默认使用吸顶布局，长内容滚动时会固定在组件顶部。
 - 页面主体内容区单独滚动，不会把步骤条一起卷走；宿主若自行包裹容器，需要给外层提供可计算高度，避免整个页面跟着外层一起滚。
 - 编辑态下，只有进度已真实完成的步骤显示勾；未校验通过或无需校验的步骤显示步骤数字。只读态下，步骤条按已完成任务展示，隐藏进度计数，并默认高亮第一个可浏览步骤。
 
@@ -155,7 +155,7 @@ import type { CMReportingRef, CMReportingProps } from '@lib/index'
 - 在非只读模式（`readOnly=false`）下，用户可在 Declaration 页继续调整矿种选择。
 - 在只读模式（`readOnly=true`）下，矿种范围仅展示当前值，不提供编辑交互。
 - 在只读模式下，输入框、下拉框、日期选择等控件仍保留 `disabled` 表单语义；已有内容正常显示，空值控件不展示 placeholder，背景统一为 `#eeeeee`，边框透明，内容文字与 label 使用同一文本色。
-- 在 `dynamic-dropdown` 模式（EMRT 2.x / AMRT 1.3+）下，取消某矿种会自动清空该矿种在按矿种题目与备注中的值，并删除该矿种在 `Smelter List` / `Mine List` 的历史行，避免残留不可见脏数据。
+- 在 `dynamic-dropdown` 模式（EMRT 2.x 和 3.0 / AMRT 1.3+）下，取消某矿种会自动清空该矿种在按矿种题目与备注中的值，并删除该矿种在 `Smelter List` / `Mine List` 的历史行，避免残留不可见脏数据。
 - 当 `other` 保持勾选但某个自定义矿种槽位被清空时，会同步清理对应 `other-*` 的题目/备注与 `Smelter List` / `Mine List` 行数据。
 
 **AMRT 矿产申报范围联动：**
@@ -230,7 +230,7 @@ import type { CMReportingApi } from '@lib/index'
 import type { Locale, TemplateType } from '@lib/index'
 
 // ─── 表格行类型 ───
-import type { SmelterRow, ProductRow, MineRow, MineralsScopeRow } from '@lib/index'
+import type { SmelterRow, ProductRow, MineRow, MineralsScopeRow, BatteryRow } from '@lib/index'
 
 // ─── Snapshot ───
 import type { ReportSnapshotV1 } from '@lib/index'
@@ -275,7 +275,7 @@ import type {
 
 同一种金属、同一个冶炼厂可以对应多条矿场行：这些行的 `smelterId` 可以相同，但 `id` 必须各自不同。表格编辑、删除和 Legacy 回写均按矿场行 `id` 定位，不按 `smelterId` 去重。
 
-`AMRT` 全版本与 `EMRT` 2.x 共用以下交互清理规则：
+`AMRT` 全版本与 `EMRT` 2.x 和 3.0 共用以下交互清理规则：
 
 - 用户修改答案，使某金属不再满足本版本冶炼厂门控时，清空对应矿场行的 `metal`、`smelterName` 和 `smelterId`，保留行 `id`、矿场名称、所在地等详情。EMRT 由 `Q1/Q2` 共同控制；AMRT 由 `Q1` 控制，`Q2` 调查比例本身不关闭冶炼厂门控。
 - 用户删除或替换冶炼厂、清空其有效名称或修改其金属后，若原 `SmelterRow.id` 在同一金属下已无有效名称，仅清空关联矿场行的 `smelterName` 和 `smelterId`，保留 `metal` 和矿场详情。按 ID 精确关联，同名不同 ID 不会误清；同一 ID 改名时同步关联矿场的显示名称。
@@ -308,6 +308,7 @@ interface ReportSnapshotV1 {
     smelterList: SmelterRow[]
     mineList: MineRow[]
     productList: ProductRow[]
+    batteryList?: BatteryRow[]
   }
 }
 ```
@@ -316,6 +317,23 @@ interface ReportSnapshotV1 {
 > 运行时导入（如 `parseSnapshot` / `setSnapshot` 回填）额外兼容时间戳输入（秒级或毫秒级，number/数字字符串），并会按北京时间日历日自动归一化为 `YYYY-MM-DD`；例如 `1749657600000` 会得到 `2025-06-12`。
 
 `data.mineList[*].smelterId` 会随 `getSnapshot()`、`saveDraft()`、`submit()`、`exportJson()` / `stringifySnapshot()` 一起输出，`parseSnapshot()` / `setSnapshot()` 回填时保留。该可选字段仍使用 `schemaVersion: 1`，不改变模板版本覆盖。
+
+### EMRT 3.0
+
+使用 `templateType="emrt"`、`versionId="3.0"`。工作簿内部标注 3.0.1，包内路径为 `cm-reporting/templates/EMRT/EMRT_3.0.xlsx`。受控导航增加 `battery-list`，位于产品列表与校验之间。旧版本请求此页时回到申报页。只读模式隐藏校验和行操作，可翻页查看。浏览器中切换语言会在绘制前更新文案，服务端渲染直接按传入的语言输出。
+
+| Snapshot v1 字段 | GPM 字段 | 说明 |
+| --- | --- | --- |
+| `data.companyInfo.declarationScope` | `cmtCompany.species` | B 时至少一行产品，逐行校验 `partNumber` 和 `partName` |
+| `data.companyInfo.batteryAnswer` | `cmtCompany.batteryAnswer` | 仅 B 必答，可选 Yes、No、Unknown、Not declaring |
+| `data.companyInfo.batteryEB1` | `cmtCompany.batteryEB1` | 上题 Yes 时必答，可选 Yes、Partially Yes、No、Unknown |
+| `data.batteryList?: BatteryRow[]` | 顶层 `batteryList` | EB1 为 Yes 或 Partially Yes 时至少一行，逐行校验环节和制造商名称 |
+
+`BatteryRow` 的 `id` 是内部行键。A 至 N 列均为字符串，按顺序对应 `stage`、`materials`、`facilityName`、`facilityIdentification`、`identificationSource`、`country`、`street`、`city`、`province`、`contactName`、`contactEmail`、`associatedSmelters`、`proposedNextSteps`、`comments`。GPM 导入时材质缺失或为 `null` 才按环节补值，空字符串保留。更换环节会重填材质。文本框最多 100 字符，最后两列各 200 字符。
+
+`getSnapshot()`、`saveDraft()` 和 JSON 导出保留草稿，`submit()` 校验成功后返回已清理的副本。不适用的答案置空，明细清为 `[]`。调用 `cirsGpmLegacyAdapter.toExternal(snapshot, ctx)` 时使用对应快照，宿主另设暂存 `type=0` 或完成 `type=1`。数字 `type` 不参与模板识别，问卷名称使用 `EMRT_3.0`。
+
+冶炼厂国家、矿场国家和电池制造商国家共用模板 249 项。忽略大小写和首尾空格匹配，未匹配时保留原值并提示重选。外部回填的有效国家沿用既有禁用规则。冶炼厂的 `mineCountry` 保留自由输入。
 
 ### 导出 JSON
 
@@ -399,12 +417,14 @@ URL.revokeObjectURL(url)
 
 > Excel 导出采用"最小 patch"策略——严格保留模板的 DV、格式、公式、隐藏 sheet 等，仅填入用户数据。
 
+EMRT 3.0 导出按适用条件写入 `Declaration!J10`、`Battery SC List!E4` 和 `A11:N2510`。默认材质保留公式，手填或手动清空只覆盖对应单元格。产品超过 995 行或冶炼厂、矿场、电池任一超过 2500 行时，导出抛出 `RangeError`。
+
 ### 正式模板升版与 AMRT 矿产范围
 
 - `CMRT 6.6.1`、`EMRT 2.11.1`、`AMRT 1.31.1` 作为独立正式版本接入，分别是 `6.6`、`2.11`、`1.31` 的无 Logo 版本。
 - 三个升版与对应旧版本结构、字段和规则一致，但 Snapshot 与 Excel 导出会保留独立 `versionId`，便于后续溯源。
 - 官方无 Logo 文件名不带 `RMI_` 前缀：`CMRT_6.6.1.xlsx`、`EMRT_2.11.1.xlsx`、`AMRT_1.31.1.xlsx`。
-- `CMRT 6.6.2`、`EMRT 2.11.2` 是各自的最新默认版本，分别使用 `CMRT_6.6.2.xlsx`、`EMRT_2.11.2.xlsx`，文件名同样不带 `RMI_` 前缀。填写字段、选项及校验规则延续 `6.6.1`、`2.11.1`，Snapshot 与 Excel 导出保留独立版本号，全部历史版本继续支持。
+- 默认版本为 `CMRT 6.6.2` 和 `EMRT 3.0`，对应 `CMRT_6.6.2.xlsx` 和 `EMRT_3.0.xlsx`。历史问卷按各自版本保存、回显和导出。
 - 两个新版原始 Excel 移除了 `Revision` 工作表，部分发布方说明改为 `Issuer`；界面中的新版中英文说明与模板对齐。插件自身的版本信息页继续展示版本清单，不依赖原始 Excel 的 `Revision` 工作表。
 - `CMRT 6.6.2` 的 `Smelter List!G5:G2504` 在 `Smelter Not Listed` 分支不再自动填入 `RMI`。导出保留对应原始模板公式；宿主显式回写的 `sourceId` 仍按现有数据契约保留，不因模板升版清空。
 - `AMRT 1.32.1` 是最新默认版本，使用原始文件名 `AMRT_1.32.1.xlsx`；本次只更新模板，字段、选项和校验规则延续 `1.31.1`，Snapshot 与 Excel 导出保留独立 `versionId="1.32.1"`。
@@ -479,9 +499,9 @@ return null
 **Product List 当前规则：**
 
 - 当 `Declaration Scope = Product`（内部值 `scopeType === 'B'`）时，`Product List` 必须至少有 1 行数据。
-- `回复方的产品编号`（字段 `partNumber`）始终按必填处理。
+- 范围 B 时逐行检查 `partNumber`。仅 EMRT 3.0 同时要求 `partName`，适用于手工、导入和外部选择的产品。
 - `回复方的产品名称` 对应字段 `partName`，注释对应字段 `remark`。
-- 当模板配置 `hasRequesterColumns=true`（如 `CMRT 6.6 / 6.6.1 / 6.6.2`、`EMRT 2.11 / 2.11.1 / 2.11.2`、`AMRT 1.3 / 1.31 / 1.31.1 / 1.32.1`）时，会展示请求方列，但 `请求方的产品编号`（字段 `requestPartNumber`）不参与必填校验。
+- 当模板配置 `hasRequesterColumns=true`（如 `CMRT 6.6 / 6.6.1 / 6.6.2`、`EMRT 2.11 / 2.11.1 / 2.11.2 / 3.0`、`AMRT 1.3 / 1.31 / 1.31.1 / 1.32.1`）时，会展示请求方列，但 `请求方的产品编号`（字段 `requestPartNumber`）不参与必填校验。
 - `请求方的产品名称` 对应字段 `requestPartName`。
 
 ### SmelterList 外部选择
@@ -534,15 +554,15 @@ return null
 
 **Mine List 表头与模板对齐规则：**
 
-- `Mine List` 只在支持该工作表的模板中显示：当前是 `AMRT 1.1 / 1.2 / 1.3 / 1.31 / 1.31.1 / 1.32.1` 与 `EMRT 2.0 / 2.1 / 2.11 / 2.11.1 / 2.11.2`。
+- `Mine List` 只在支持该工作表的模板中显示：当前是 `AMRT 1.1 / 1.2 / 1.3 / 1.31 / 1.31.1 / 1.32.1` 与 `EMRT 2.0 / 2.1 / 2.11 / 2.11.1 / 2.11.2 / 3.0`。
 - 这些版本的矿厂列表 UI 表头已按对应 RMI Excel 模板对齐。
 - 当前 UI 显示列仍只保留业务可编辑列，不显示模板里的辅助列：`Country Code`、`State / Province Code`。
 - UI 表头文案对齐模板，不代表底层字段名变化；例如“矿厂识别（例如《CID》）”对应的仍是 `mineId` 字段。
-- `EMRT / AMRT` 矿厂行只要选择了 `metal`，`smelterName`、`mineName`、`mineCountry` 就会按必填项参与校验和进度统计；`mineCountry` 在 UI 中是文本输入框，不再使用国家/地区下拉。
+- `EMRT / AMRT` 矿厂行只要选择了 `metal`，`smelterName`、`mineName`、`mineCountry` 就会按必填项参与校验和进度统计。EMRT 3.0 的矿场国家使用固定下拉，其他版本使用文本框。
 
 **Mine List 冶炼厂关联规则：**
 
-- 覆盖全部已支持 `AMRT` 版本和 `EMRT` 2.x，保留各版本原有的手工输入或下拉交互。
+- 覆盖全部已支持 `AMRT` 版本和 `EMRT` 2.x 和 3.0，保留各版本原有的手工输入或下拉交互。
 - 矿场行选择当前金属下的冶炼厂建议或下拉选项时，同时写入 `smelterName` 和所选 `SmelterRow.id` 到 `smelterId`；同名、不同 `id` 的冶炼厂保留为不同选项。
 - 允许手工输入的版本仍可自由填写名称；编辑或清空名称会清除旧 `smelterId`，自由输入不会自动按名称关联后台主键。
 - 修改矿场行的 `metal` 时，同步清空 `smelterName` 和 `smelterId`，避免保留其他金属的关联。

@@ -12,7 +12,7 @@ const WORKFLOW_KEYS_BY_TEMPLATE: Record<
 > = {
   cmrt: ['declaration', 'smelter-list', 'product-list', 'checker'],
   crt: ['declaration', 'smelter-list', 'product-list', 'checker'],
-  emrt: ['declaration', 'smelter-list', 'mine-list', 'product-list', 'checker'],
+  emrt: ['declaration', 'smelter-list', 'mine-list', 'product-list', 'battery-list', 'checker'],
   amrt: ['declaration', 'minerals-scope', 'smelter-list', 'mine-list', 'product-list', 'checker'],
 }
 

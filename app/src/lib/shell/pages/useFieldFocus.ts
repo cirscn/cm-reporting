@@ -31,9 +31,9 @@ export function useFieldFocus() {
     target.scrollIntoView({ behavior: 'smooth', block: 'center' })
 
     // 聚焦输入控件并添加短暂高亮。
-    const input = target.querySelector('input, textarea, .ant-select-selector') as
-      | HTMLElement
-      | null
+    const input = target instanceof HTMLInputElement
+      ? target
+      : target.querySelector<HTMLElement>('input, textarea, .ant-select-selector')
     input?.focus()
     target.classList.add('app-field-focus')
 

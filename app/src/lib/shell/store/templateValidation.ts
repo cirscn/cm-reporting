@@ -31,7 +31,7 @@ export function createFormActions(context: TemplateActionContext & { schema: For
   const { set, get, versionDef, defaultState, scheduleValidation, schema } = context
   return {
     setFormData: (data) => {
-      set({ ...normalizeFormData(data), isDirty: false })
+      set({ ...defaultState, ...normalizeFormData(data), isDirty: false })
       scheduleValidation()
     },
     validateForm: async () => {

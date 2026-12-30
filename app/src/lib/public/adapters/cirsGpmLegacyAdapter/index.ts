@@ -52,7 +52,7 @@ export function createScratchRoundtripContext(
           cmtParts: [],
         }
       : {
-          name: `RMI_${upper}_${versionId}`,
+          name: templateType === 'emrt' && versionId === '3.0' ? 'EMRT_3.0' : `RMI_${upper}_${versionId}`,
           questionnaireType: resolveQuestionnaireType(templateType),
           cmtCompany: {},
           cmtRangeQuestions: [],

@@ -15,7 +15,7 @@ import zhCN from 'antd/locale/zh_CN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import type { ReactNode } from 'react'
-import { Suspense, useCallback, useEffect, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 // 确保 react-i18next 在任何组件渲染前就拿到已注册的 i18n 实例（避免在 render 阶段 init 导致订阅组件更新）。
 if (!isI18nInitialized()) initI18n('en-US')
@@ -29,6 +29,8 @@ const DAYJS_LOCALE_BY_APP: Record<Locale, string> = {
   'en-US': 'en',
   'zh-CN': 'zh-cn',
 }
+
+const useLocaleEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 const applyLocale = (nextLocale: Locale) => {
   initI18n(nextLocale)
@@ -106,15 +108,17 @@ export function CMReportingProvider({
 }: CMReportingProviderProps) {
   const notifiedLocaleRef = useRef<Locale>(locale)
 
-  // 在首轮 render 前同步应用语言，确保 SSR 与首屏输出和传入 locale 一致。
+  // SSR 同步设置语言。浏览器在绘制前切换，避免渲染时通知仍在订阅的旧问卷。
   const expectedDayjsLocale = DAYJS_LOCALE_BY_APP[locale] ?? 'en'
   const missingResourceBundles =
     !i18n.hasResourceBundle('en-US', 'translation') ||
     !i18n.hasResourceBundle('zh-CN', 'translation')
 
-  if (missingResourceBundles || i18n.language !== locale || dayjs.locale() !== expectedDayjsLocale) {
-    applyLocale(locale)
-  }
+  const needsLocale = missingResourceBundles || i18n.language !== locale || dayjs.locale() !== expectedDayjsLocale
+  if (typeof window === 'undefined' && needsLocale) applyLocale(locale)
+  useLocaleEffect(() => {
+    if (needsLocale) applyLocale(locale)
+  }, [locale, needsLocale])
 
   useEffect(() => {
     if (notifiedLocaleRef.current !== locale) {

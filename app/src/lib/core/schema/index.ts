@@ -5,6 +5,7 @@
 
 // 说明：模块导出入口
 import type { FieldDef, TemplateVersionDef } from '@core/registry/types'
+import { batteryRowSchema, type BatteryRow } from '@core/types/battery'
 import type { MineRow, MineralsScopeRow, ProductRow, SmelterRow } from '@core/types/tableRows'
 import { emailSchema } from '@core/validation/email'
 import { ERROR_KEYS } from '@core/validation/errorKeys'
@@ -323,6 +324,7 @@ export interface FormData {
   smelterList: SmelterRow[]
   mineList: MineRow[]
   productList: ProductRow[]
+  batteryList?: BatteryRow[]
 }
 
 // ---------------------------------------------------------------------------
@@ -466,6 +468,7 @@ export function buildFormSchema(versionDef: TemplateVersionDef): z.ZodType<FormD
       smelterList: z.array(buildSmelterRowSchema(versionDef)),
       mineList: z.array(mineRowSchema),
       productList: z.array(buildProductRowSchema(versionDef)),
+      batteryList: z.array(batteryRowSchema).optional(),
     })
     .superRefine((data, ctx) => {
       validateDynamicDropdownMinerals(data, ctx, versionDef)

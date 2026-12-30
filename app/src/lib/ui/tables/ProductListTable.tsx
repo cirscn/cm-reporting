@@ -228,10 +228,11 @@ export const ProductListTable = memo(function ProductListTable({
         key: 'partNumber',
         width: 180,
         fixed: 'left',
-        render: (value: string, record: ProductRow) =>
+        render: (value: string, record: ProductRow, index) =>
           wrapRequired(
             required,
             <Input
+              data-field-path={`productList.${index}.partNumber`}
               value={value || undefined}
               onChange={getInputHandler(`${record.id}:partNumber`)}
               disabled={componentDisabled}
@@ -245,12 +246,14 @@ export const ProductListTable = memo(function ProductListTable({
           ),
       },
       {
-        title: t(config.partNameLabelKey),
+        title: renderRequiredHeaderLabel(t(config.partNameLabelKey), required && !!config.requirePartName),
         dataIndex: 'partName',
         key: 'partName',
         width: 200,
-        render: (value: string, record: ProductRow) => (
+        render: (value: string, record: ProductRow, index) => wrapRequired(
+          required && !!config.requirePartName,
           <Input
+            data-field-path={`productList.${index}.partName`}
             value={value || undefined}
             onChange={getInputHandler(`${record.id}:partName`)}
             disabled={componentDisabled}
@@ -259,7 +262,8 @@ export const ProductListTable = memo(function ProductListTable({
               placeholder: t('productPlaceholders.partName'),
               disabled: componentDisabled,
             })}
-          />
+          />,
+          componentDisabled,
         ),
       },
     ]
@@ -383,6 +387,7 @@ export const ProductListTable = memo(function ProductListTable({
 
   return (
     <Card
+      data-field-path="productList"
       title={
         <Flex vertical gap={8} style={{ width: '100%' }}>
           <Flex align="center" justify="space-between">

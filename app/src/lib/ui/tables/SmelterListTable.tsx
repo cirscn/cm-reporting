@@ -4,6 +4,7 @@
  */
 
 import { PlusOutlined, DeleteOutlined, CloseOutlined } from '@ant-design/icons'
+import { matchEmrtCountry } from '@core/data/countries'
 import type { SmelterLookupRecord } from '@core/data/lookups'
 import type {
   MineralDef,
@@ -21,6 +22,7 @@ import type {
   SmelterRowPickContext,
   SmelterLookupMode,
 } from '@lib/public/integrations'
+import { EmrtCountrySelect } from '@ui/fields/EmrtCountrySelect'
 import { renderRequiredHeaderLabel, wrapRequired } from '@ui/helpers/fieldRequired'
 import { getReadonlyTextControlProps } from '@ui/helpers/readonlyDisplay'
 import { useHandlerMap } from '@ui/hooks/useHandlerMap'
@@ -842,7 +844,7 @@ export const SmelterListTable = memo(function SmelterListTable({
         dataIndex: 'smelterCountry',
         key: 'smelterCountry',
         width: 180,
-        render: (value: string, record: SmelterRow) => {
+        render: (value: string, record: SmelterRow, index) => {
           const notListed = isNotListed(record.smelterLookup) && notListedRequiresNameCountry
           const notYetIdentified = isNotYetIdentified(record.smelterLookup)
           const fromLookup = isFromLookup(record.smelterLookup)
@@ -859,21 +861,30 @@ export const SmelterListTable = memo(function SmelterListTable({
           const showHint = notYetIdentified && showNotYetIdentifiedCountryHint
           return wrapRequired(
             notListed,
-            <Flex vertical gap={4}>
-              <Select
-                value={value || undefined}
-                onChange={getSelectHandler(`${record.id}:smelterCountry`)}
-                options={countryOptions}
-                showSearch
-                filterOption={filterOptionByLabel}
-                disabled={componentDisabled || disableAfterExternalPick}
-                {...getReadonlyTextControlProps({
-                  value,
-                  placeholder,
-                  disabled: componentDisabled || disableAfterExternalPick,
-                  className: 'w-full',
-                })}
-              />
+            <Flex vertical gap={4} data-field-path={`smelterList.${index}.smelterCountry`}>
+              {config.fixedCountries ? (
+                <EmrtCountrySelect
+                  value={value}
+                  label={headerProfile.labels.smelterCountry}
+                  onChange={next => handleCellChange(record.id, 'smelterCountry', next)}
+                  disabled={componentDisabled || (disableAfterExternalPick && (!value || !!matchEmrtCountry(value)))}
+                />
+              ) : (
+                <Select
+                  value={value || undefined}
+                  onChange={getSelectHandler(`${record.id}:smelterCountry`)}
+                  options={countryOptions}
+                  showSearch
+                  filterOption={filterOptionByLabel}
+                  disabled={componentDisabled || disableAfterExternalPick}
+                  {...getReadonlyTextControlProps({
+                    value,
+                    placeholder,
+                    disabled: componentDisabled || disableAfterExternalPick,
+                    className: 'w-full',
+                  })}
+                />
+              )}
               {showHint && (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   {t('hints.smelterNotYetIdentifiedCountry')}
